@@ -1,0 +1,257 @@
+‏–!strict
+
+–[[
+‏CombatSimulation.lua
+
+
+]]
+
+–[[ خدمات Roblox الأساسية ]]
+– الحصول على الخدمات الأساسية من Roblox لضمان الوصول إلى وظائف اللعبة المختلفة.
+‏local Players = game:GetService(“Players”)
+‏local UserInputService = game:GetService(“UserInputService”)
+‏local TweenService = game:GetService(“TweenService”)
+‏local ContentProvider = game:GetService(“ContentProvider”)
+‏local RunService = game:GetService(“RunService”)
+
+–[[ المتغيرات الأساسية ]]
+– تعريف اللاعب المحلي وواجهة المستخدم الرسومية الخاصة به.
+‏local LocalPlayer = Players.LocalPlayer
+‏local PlayerGui = LocalPlayer:WaitForChild(“PlayerGui”)
+
+–[[ إعدادات الأنميشن ]]
+‏– Animation IDs جاهزة من Roblox. يجب استبدالها بـ IDs حقيقية لأنميشين اللكمات وردود الفعل.
+– هذه IDs هي أمثلة ويجب أن تكون IDs لأنميشين Roblox صالحة ومتاحة للجميع.
+– يرجى التأكد من أن هذه الأنميشنات تم تحميلها إلى Roblox وأنها عامة (Public).
+‏local ANIMATION_IDS = {
+‏Punch = “rbxassetid://507766895”, – مثال: ID لأنيميشن لكمة قوية
+‏HitReaction = “rbxassetid://507766895”, – مثال: ID لأنيميشن رد فعل عند تلقي ضربة خفيفة
+‏StumbleReaction = “rbxassetid://507766895”, – مثال: ID لأنيميشن رد فعل عند التعثر أو التراجع
+‏FallReaction = “rbxassetid://507766895”, – مثال: ID لأنيميشن رد فعل عند السقوط أرضًا
+}
+
+–[[ إعدادات الأصوات ]]
+‏– Sound IDs جاهزة من Roblox. يجب استبدالها بـ IDs حقيقية لأصوات الضربات.
+– يرجى التأكد من أن هذه الأصوات تم تحميلها إلى Roblox وأنها عامة (Public).
+‏local SOUND_IDS = {
+‏PunchSound = “rbxassetid://130007603”, – مثال: ID لصوت لكمة (صوت تأثير ضربة)
+‏HitSound = “rbxassetid://130007603”, – مثال: ID لصوت تلقي ضربة (صوت ألم أو تأثير)
+}
+
+–[[ إعدادات GUI ]]
+– تعريف جميع الإعدادات المرئية لواجهة المستخدم الرسومية لسهولة التعديل والتخصيص.
+‏local GUI_SETTINGS = {
+‏MainFrameSize = UDim2.new(0.25, 0, 0.3, 0), – حجم الإطار الرئيسي (25% من عرض الشاشة، 30% من ارتفاعها)
+‏MainFramePosition = UDim2.new(0.5, 0, 0.5, 0), – موقع الإطار الرئيسي (منتصف الشاشة تمامًا)
+‏MainFrameAnchorPoint = Vector2.new(0.5, 0.5), – نقطة الارتكاز للمنتصف لتسهيل التوسيط
+‏MainFrameBackgroundColor = Color3.fromRGB(25, 25, 25), – لون خلفية الإطار الرئيسي (أسود داكن جدًا)
+‏MainFrameBorderColor = Color3.fromRGB(50, 50, 50), – لون حدود الإطار الرئيسي (رمادي داكن)
+‏MainFrameBorderThickness = 2, – سمك حدود الإطار
+‏MainFrameCornerRadius = UDim.new(0.05, 0), – حواف دائرية للإطار الرئيسي (5% من أصغر بعد)
+
+
+}
+
+–[[ إنشاء ScreenGui ]]
+‏– ScreenGui هو الحاوية الرئيسية لجميع عناصر واجهة المستخدم الرسومية.
+‏local ScreenGui = Instance.new(“ScreenGui”)
+‏ScreenGui.Name = “CombatSimulationGui”
+‏ScreenGui.Parent = PlayerGui
+‏ScreenGui.ResetOnSpawn = false – للحفاظ على الـ GUI عند إعادة ظهور اللاعب (مهم للـ LocalScripts)
+
+–[[ إنشاء الإطار الرئيسي (MainFrame) ]]
+– الإطار الذي يحتوي على جميع عناصر التحكم الخاصة بالمحاكاة.
+‏local MainFrame = Instance.new(“Frame”)
+‏MainFrame.Name = “MainFrame”
+‏MainFrame.Size = GUI_SETTINGS.MainFrameSize
+‏MainFrame.Position = GUI_SETTINGS.MainFramePosition
+‏MainFrame.AnchorPoint = GUI_SETTINGS.MainFrameAnchorPoint
+‏MainFrame.BackgroundColor3 = GUI_SETTINGS.MainFrameBackgroundColor
+‏MainFrame.BorderColor3 = GUI_SETTINGS.MainFrameBorderColor
+‏MainFrame.BorderThicknessPixel = GUI_SETTINGS.MainFrameBorderThickness
+‏MainFrame.Parent = ScreenGui
+
+– إضافة UIGradient للحصول على مظهر أنيق ومتدرج للون الخلفية.
+‏local UIGradient = Instance.new(“UIGradient”)
+‏UIGradient.Color = ColorSequence.new({
+‏ColorSequenceKeypoint.new(0, Color3.fromRGB(35, 35, 35)), – بداية التدرج (أغمق قليلاً)
+‏ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 15, 15)) – نهاية التدرج (أفتح قليلاً)
+})
+‏UIGradient.Rotation = 90 – تدرج عمودي
+‏UIGradient.Parent = MainFrame
+
+– إضافة UICorner للحواف الدائرية لإعطاء مظهر عصري وأنيق.
+‏local UICorner = Instance.new(“UICorner”)
+‏UICorner.CornerRadius = GUI_SETTINGS.MainFrameCornerRadius
+‏UICorner.Parent = MainFrame
+
+– إضافة UIListLayout لتنظيم العناصر داخل الإطار بشكل عمودي تلقائيًا.
+‏local UIListLayout = Instance.new(“UIListLayout”)
+‏UIListLayout.FillDirection = Enum.FillDirection.Vertical – ترتيب العناصر عموديًا
+‏UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center – توسيط العناصر أفقيًا
+‏UIListLayout.VerticalAlignment = Enum.VerticalAlignment.Top – بدء العناصر من الأعلى
+‏UIListLayout.Padding = UDim.new(0, 10) – مسافة بادئة بين العناصر
+‏UIListLayout.Parent = MainFrame
+
+– إضافة UIPadding للمسافات الداخلية حول محتوى الإطار.
+‏local UIPadding = Instance.new(“UIPadding”)
+‏UIPadding.PaddingTop = UDim.new(0, 10)
+‏UIPadding.PaddingBottom = UDim.new(0, 10)
+‏UIPadding.PaddingLeft = UDim.new(0, 10)
+‏UIPadding.PaddingRight = UDim.new(0, 10)
+‏UIPadding.Parent = MainFrame
+
+–[[ زر التصغير/التكبير (MinimizeButton) ]]
+– زر صغير يسمح للمستخدم بتصغير أو تكبير واجهة المستخدم الرسومية.
+‏local MinimizeButton = Instance.new(“TextButton”)
+‏MinimizeButton.Name = “MinimizeButton”
+‏MinimizeButton.Size = UDim2.new(0, 30, 0, 30) – حجم صغير للزر
+‏MinimizeButton.Position = UDim2.new(1, -35, 0, 5) – يتم وضعه في الزاوية العلوية اليمنى من الإطار الرئيسي
+‏MinimizeButton.AnchorPoint = Vector2.new(1, 0) – نقطة الارتكاز للزاوية العلوية اليمنى
+‏MinimizeButton.BackgroundColor3 = GUI_SETTINGS.ButtonBackgroundColor
+‏MinimizeButton.TextColor3 = GUI_SETTINGS.ButtonTextColor
+‏MinimizeButton.Font = GUI_SETTINGS.ButtonFont
+‏MinimizeButton.TextSize = GUI_SETTINGS.ButtonTextSize
+‏MinimizeButton.Text = “-” – النص الافتراضي للزر (يشير إلى إمكانية التصغير)
+‏MinimizeButton.Parent = MainFrame
+
+– إضافة UICorner لجعل زر التصغير/التكبير دائريًا.
+‏local MinimizeButtonCorner = Instance.new(“UICorner”)
+‏MinimizeButtonCorner.CornerRadius = UDim.new(0.5, 0) – نصف قطر 0.5 يجعل الزر دائريًا
+‏MinimizeButtonCorner.Parent = MinimizeButton
+
+–[[ خانة النص لإدخال اسم اللاعب المستهدف (TargetTextBox) ]]
+– تسمح للمستخدم بإدخال جزء من اسم اللاعب الذي يرغب في محاكاة القتال معه.
+‏local TargetTextBox = Instance.new(“TextBox”)
+‏TargetTextBox.Name = “TargetTextBox”
+‏TargetTextBox.Size = UDim2.new(0.9, 0, 0, 40) – عرض 90% من الإطار، ارتفاع ثابت 40 بكسل
+‏TargetTextBox.PlaceholderText = “أدخل أول 2-3 أحرف من اسم اللاعب…” – نص إرشادي
+‏TargetTextBox.PlaceholderColor3 = GUI_SETTINGS.TextBoxPlaceholderColor
+‏TargetTextBox.BackgroundColor3 = GUI_SETTINGS.TextBoxBackgroundColor
+‏TargetTextBox.TextColor3 = GUI_SETTINGS.TextBoxTextColor
+‏TargetTextBox.Font = GUI_SETTINGS.TextBoxFont
+‏TargetTextBox.TextSize = GUI_SETTINGS.TextBoxTextSize
+‏TargetTextBox.TextXAlignment = Enum.TextXAlignment.Center – توسيط النص أفقيًا
+‏TargetTextBox.TextYAlignment = Enum.TextYAlignment.Center – توسيط النص عموديًا
+‏TargetTextBox.ClearTextOnFocus = true – مسح النص عند التركيز على الخانة
+‏TargetTextBox.Parent = MainFrame
+
+– إضافة UICorner للحواف الدائرية لخانة النص.
+‏local TargetTextBoxCorner = Instance.new(“UICorner”)
+‏TargetTextBoxCorner.CornerRadius = UDim.new(0.1, 0) – حواف دائرية بنسبة 10%
+‏TargetTextBoxCorner.Parent = TargetTextBox
+
+–[[ زر ابدأ القتال (StartFightButton) ]]
+– الزر الذي يبدأ عملية محاكاة القتال بعد تحديد اللاعب المستهدف.
+‏local StartFightButton = Instance.new(“TextButton”)
+‏StartFightButton.Name = “StartFightButton”
+‏StartFightButton.Size = UDim2.new(0.9, 0, 0, 50) – عرض 90% من الإطار، ارتفاع ثابت 50 بكسل
+‏StartFightButton.BackgroundColor3 = Color3.fromRGB(0, 120, 215) – لون أزرق داكن جذاب
+‏StartFightButton.TextColor3 = GUI_SETTINGS.ButtonTextColor
+‏StartFightButton.Font = GUI_SETTINGS.ButtonFont
+‏StartFightButton.TextSize = GUI_SETTINGS.ButtonTextSize
+‏StartFightButton.Text = “ابدأ القتال” – نص الزر
+‏StartFightButton.Parent = MainFrame
+
+– إضافة UICorner للحواف الدائرية لزر “ابدأ القتال”.
+‏local StartFightButtonCorner = Instance.new(“UICorner”)
+‏StartFightButtonCorner.CornerRadius = UDim.new(0.1, 0)
+‏StartFightButtonCorner.Parent = StartFightButton
+
+–[[ وظائف GUI ]]
+– المتغيرات والحالة الخاصة بواجهة المستخدم الرسومية.
+‏local isMinimized = false – لتتبع حالة التصغير/التكبير
+‏local originalSize = MainFrame.Size – حفظ الحجم الأصلي للإطار
+‏local originalPosition = MainFrame.Position – حفظ الموقع الأصلي للإطار
+
+– ربط وظيفة بزر التصغير/التكبير.
+‏MinimizeButton.MouseButton1Click:Connect(function()
+‏if isMinimized then
+– إذا كان مصغرًا، قم بتكبير الإطار إلى حجمه وموقعه الأصليين بسلاسة.
+‏MainFrame:TweenSizeAndPosition(originalSize, originalPosition, Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.3, true)
+‏MinimizeButton.Text = “-” – تغيير نص الزر إلى “-”
+‏else
+– إذا كان مكبرًا، قم بتصغير الإطار إلى حجم صغير ونقله إلى الزاوية العلوية اليمنى بسلاسة.
+‏MainFrame:TweenSizeAndPosition(UDim2.new(0, 50, 0, 50), UDim2.new(1, -55, 0, 5), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.3, true)
+‏MinimizeButton.Text = “+” – تغيير نص الزر إلى “+”
+‏end
+‏isMinimized = not isMinimized – تبديل حالة التصغير/التكبير
+‏end)
+
+–[[ وظائف مساعدة للأنيميشن والأصوات والمؤثرات البصرية ]]
+
+— تشغيل أنيميشن على شخصية معينة.
+‏— @param character Model الشخصية التي سيتم تشغيل الأنيميشن عليها.
+‏— @param animationId string الـ ID الخاص بالأنيميشن (rbxassetid://…).
+‏— @return AnimationTrack | nil مسار الأنيميشن الذي تم تشغيله، أو nil إذا فشل.
+‏local function playAnimation(character: Model, animationId: string): AnimationTrack | nil
+‏local humanoid = character:FindFirstChildOfClass(“Humanoid”)
+‏if not humanoid then return nil end – التأكد من وجود Humanoid في الشخصية
+
+
+‏end
+
+— تشغيل صوت معين من ID.
+‏— @param soundId string الـ ID الخاص بالصوت (rbxassetid://…).
+‏— @param parent Instance الكائن الأب الذي سيتم وضع الصوت فيه (عادةً HumanoidRootPart).
+‏local function playSound(soundId: string, parent: Instance)
+‏local sound = Instance.new(“Sound”)
+‏sound.SoundId = soundId – تعيين الـ ID للصوت
+‏sound.Parent = parent – تعيين الأب للصوت
+‏sound:Play() – تشغيل الصوت
+‏sound.Ended:Connect(function()
+‏sound:Destroy() – تدمير كائن الصوت بعد انتهائه لتنظيف الذاكرة
+‏end)
+
+‏end
+
+— إنشاء نص عائم يظهر فوق رأس الشخصية.
+‏— @param character Model الشخصية التي سيظهر النص فوقها.
+‏— @param text string النص المراد عرضه.
+‏— @param color Color3 لون النص.
+‏— @param duration number مدة ظهور النص وتلاشيه.
+‏local function createFloatingText(character: Model, text: string, color: Color3, duration: number)
+‏local head = character:FindFirstChild(“Head”)
+‏if not head then return end – التأكد من وجود رأس للشخصية
+
+
+‏end
+
+— تحريك شخصية بسلاسة إلى موقع مستهدف.
+‏— @param character Model الشخصية المراد تحريكها.
+‏— @param targetPosition Vector3 الموقع النهائي الذي ستتحرك إليه الشخصية.
+‏— @param duration number مدة الحركة بالثواني.
+‏local function smoothMoveCharacter(character: Model, targetPosition: Vector3, duration: number)
+‏local humanoidRootPart = character:FindFirstChild(“HumanoidRootPart”)
+‏if not humanoidRootPart then return end – التأكد من وجود HumanoidRootPart
+
+
+‏end
+
+–[[ وظائف محاكاة القتال ]]
+— الوظيفة الرئيسية التي تقوم بمحاكاة القتال بين اللاعب المحلي واللاعب المستهدف.
+‏— @param targetPlayer Player اللاعب المستهدف للمحاكاة.
+‏local function simulateCombat(targetPlayer: Player)
+‏print(“بدء محاكاة القتال مع: “ .. targetPlayer.Name)
+
+
+‏end
+
+–[[ ربط زر “ابدأ القتال” ]]
+– معالج حدث النقر لزر “ابدأ القتال”.
+‏StartFightButton.MouseButton1Click:Connect(function()
+‏local targetNamePartial = TargetTextBox.Text:lower() – الحصول على النص المدخل وتحويله إلى أحرف صغيرة
+‏if #targetNamePartial < 2 then
+‏warn(“الرجاء إدخال 2-3 أحرف على الأقل من اسم اللاعب المستهدف.”) – تحذير إذا كان الإدخال قصيرًا جدًا
+‏return
+‏end
+
+
+‏end
+
+–[[ التأكد من تحميل الأصول ]]
+– تحميل مسبق لعناصر واجهة المستخدم الرسومية لضمان ظهورها بسرعة ودون تأخير.
+‏ContentProvider:PreloadAsync({ScreenGui})
+
+‏print(“Combat Simulation GUI Loaded.”)
+
